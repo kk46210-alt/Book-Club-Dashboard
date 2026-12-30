@@ -627,19 +627,33 @@ export default function App() {
 
       const response = await fetch(scriptUrl, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
-        throw new Error(`Sync failed with status ${response.status}`);
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const rawText = await response.text();
+      let resultJson: { ok?: boolean; error?: string } | null = null;
+      try {
+        resultJson = JSON.parse(rawText) as { ok?: boolean; error?: string };
+      } catch {
+        throw new Error('Unexpected response from Apps Script');
+      }
+
+      if (!resultJson?.ok) {
+        throw new Error(resultJson?.error || 'Apps Script rejected the update');
       }
 
       return { status: 'saved-synced', message: 'Saved & synced to Sheet' };
-    } catch {
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? `: ${err.message}` : '';
       return {
         status: 'saved-sync-failed',
-        message: 'Saved locally (could not sync to Sheet)',
+        message: `Saved locally (Sheet sync failed${reason})`,
       };
     }
   };
