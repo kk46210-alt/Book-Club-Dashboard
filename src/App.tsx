@@ -38,7 +38,7 @@ import {
  * In Google Sheets: File -> Share -> Publish to web -> select "Form Responses 2" -> Comma-separated values (.csv) -> Publish.
  * When left empty, the bookshelf displays curated sample books as fallback data.
  */
-const SHEET_CSV_URL = "";
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTNRIJYtOZMUXkinRwWAHIX4JUqLWrHlFg9QwfbUI0II7hX5cI5eOnH9guk_Mhd1bjWOn9_rXXx7LL-/pub?gid=1530798407&single=true&output=csv";
 
 /**
  * Optional Google Apps Script Web App URL for syncing edited book details back to your Google Sheet.
