@@ -44,7 +44,7 @@ const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTNRIJYtO
  * Optional Google Apps Script Web App URL for syncing edited book details back to your Google Sheet.
  * When set, saving edits POSTs the updated book JSON to this URL (all edits are also saved persistently in localStorage).
  */
-const APPS_SCRIPT_URL = "";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwYSZLRqtmF9o4j7fLzxXfxXHOZbaGs_Hhs40V4YY-2kvPg7gZnwEzqOfMPzl9pRzK8sw/exec";
 
 const CACHE_STORAGE_KEY = 'book_submissions_cached_csv_v1';
 const HIDDEN_IDS_STORAGE_KEY = 'book_submissions_hidden_ids_v1';
