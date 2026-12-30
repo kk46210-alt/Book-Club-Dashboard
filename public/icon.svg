@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#121f19" />
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="#3c5a4a" stroke-width="6" />
+  <!-- Open book pages -->
+  <path d="M256 176 C220 150, 152 146, 108 164 L108 352 C152 334, 220 338, 256 364 C292 338, 360 334, 404 352 L404 164 C360 146, 292 150, 256 176 Z" fill="#efe5d4" stroke="#8e4836" stroke-width="10" stroke-linejoin="round" />
+  <!-- Center spine crease -->
+  <line x1="256" y1="174" x2="256" y2="364" stroke="#bfa98c" stroke-width="6" />
+  <!-- Left page subtle lines -->
+  <line x1="142" y1="210" x2="222" y2="218" stroke="#9e8c74" stroke-width="7" stroke-linecap="round" />
+  <line x1="142" y1="246" x2="222" y2="254" stroke="#9e8c74" stroke-width="7" stroke-linecap="round" />
+  <line x1="142" y1="282" x2="206" y2="288" stroke="#9e8c74" stroke-width="7" stroke-linecap="round" />
+  <!-- Right page subtle lines -->
+  <line x1="290" y1="218" x2="370" y2="210" stroke="#9e8c74" stroke-width="7" stroke-linecap="round" />
+  <line x1="290" y1="254" x2="370" y2="246" stroke="#9e8c74" stroke-width="7" stroke-linecap="round" />
+  <line x1="306" y1="288" x2="370" y2="282" stroke="#9e8c74" stroke-width="7" stroke-linecap="round" />
+  <!-- Terracotta bookmark ribbon -->
+  <path d="M312 158 L312 240 L330 226 L348 240 L348 154 Z" fill="#9c4f3b" />
+</svg>

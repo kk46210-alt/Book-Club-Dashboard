@@ -1,0 +1,6 @@
+{
+  "name": "Book Submissions",
+  "description": "A cozy dark-forest bookshelf PWA displaying live book club submissions from Google Sheets with open-book details and member library cards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
