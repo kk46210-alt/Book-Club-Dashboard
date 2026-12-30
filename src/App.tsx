@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   CalendarPlus,
+  Check,
   EyeOff,
   Headphones,
   RefreshCw,
@@ -94,6 +96,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(SHEET_CSV_URL.trim()));
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [fetchNotice, setFetchNotice] = useState<string | null>(null);
+  const [syncToast, setSyncToast] = useState<SaveEditResult | null>(null);
 
   // Persisted user state (hidden books, edited book overrides, month management)
   const [hiddenBookIds, setHiddenBookIds] = useState<string[]>(() =>
@@ -602,8 +605,12 @@ export default function App() {
 
     const scriptUrl = APPS_SCRIPT_URL.trim();
     if (!scriptUrl) {
-      return { status: 'saved-local', message: 'Saved' };
+      const localResult: SaveEditResult = { status: 'saved-local', message: 'Saved' };
+      setSyncToast(localResult);
+      return localResult;
     }
+
+    setSyncToast(null);
 
     try {
       const payload = {
@@ -612,6 +619,8 @@ export default function App() {
         timestamp: book.timestampRaw,
         originalTitle: book.originalTitle,
         originalAuthor: book.originalAuthor,
+        previousTitle: book.title,
+        previousAuthor: book.author,
         bookTitle: override.title,
         author: override.author,
         discordUsername: override.discordUsername,
@@ -633,7 +642,7 @@ export default function App() {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+        throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
       }
 
       const rawText = await response.text();
@@ -641,22 +650,41 @@ export default function App() {
       try {
         resultJson = JSON.parse(rawText) as { ok?: boolean; error?: string };
       } catch {
-        throw new Error('Unexpected response from Apps Script');
+        const isHtml = /^\s*</.test(rawText);
+        throw new Error(
+          isHtml
+            ? 'Apps Script returned HTML instead of JSON (verify Web App access is set to "Anyone" and uses the /exec URL)'
+            : `Unexpected response: ${rawText.slice(0, 120)}`
+        );
       }
 
       if (!resultJson?.ok) {
-        throw new Error(resultJson?.error || 'Apps Script rejected the update');
+        throw new Error(resultJson?.error || 'Apps Script did not return { ok: true }');
       }
 
-      return { status: 'saved-synced', message: 'Saved & synced to Sheet' };
-    } catch (err) {
-      const reason = err instanceof Error && err.message ? `: ${err.message}` : '';
-      return {
-        status: 'saved-sync-failed',
-        message: `Saved locally (Sheet sync failed${reason})`,
+      const syncedResult: SaveEditResult = {
+        status: 'saved-synced',
+        message: 'Saved & synced to Sheet',
       };
+      setSyncToast(syncedResult);
+      return syncedResult;
+    } catch (err) {
+      const reason =
+        err instanceof Error && err.message ? err.message : 'Network or CORS error';
+      const failedResult: SaveEditResult = {
+        status: 'saved-sync-failed',
+        message: `Google Sheet sync failed: ${reason}. Changes were saved locally on this device.`,
+      };
+      setSyncToast(failedResult);
+      return failedResult;
     }
   };
+
+  useEffect(() => {
+    if (!syncToast || syncToast.status === 'saved-sync-failed') return;
+    const timer = window.setTimeout(() => setSyncToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [syncToast]);
 
   const handleSelectTrope = (trope: string) => {
     setActiveBookId(null);
@@ -985,6 +1013,35 @@ export default function App() {
         onClose={() => setIsDeleteMonthOpen(false)}
         onConfirmDelete={handleConfirmDeleteMonth}
       />
+
+      {/* GLOBAL SYNC TOAST (persists even after closing book modal) */}
+      {syncToast && (
+        <div
+          role={syncToast.status === 'saved-sync-failed' ? 'alert' : 'status'}
+          className={`fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-[60] flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md ${
+            syncToast.status === 'saved-sync-failed'
+              ? 'border-red-500/75 bg-red-950/95 text-red-100'
+              : 'border-[#3d6b52] bg-[#162e22]/95 text-[#eaf5ee]'
+          }`}
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            {syncToast.status === 'saved-sync-failed' ? (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+            ) : (
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#86d1a4]" aria-hidden="true" />
+            )}
+            <span className="break-words leading-snug">{syncToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSyncToast(null)}
+            aria-label="Dismiss sync notification"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-white/10 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* PWA OFFLINE INDICATOR */}
       <OfflineIndicator />

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Bookmark,
   BookOpen,
   Calendar,
@@ -112,10 +113,10 @@ export const OpenBookModal: React.FC<OpenBookModalProps> = ({
     }
   }, [book, isEditing]);
 
-  // Auto-dismiss save banner after a few seconds
+  // Auto-dismiss success banners only; keep red sync-error banners visible until dismissed
   useEffect(() => {
-    if (!saveBanner) return;
-    const timer = window.setTimeout(() => setSaveBanner(null), 3600);
+    if (!saveBanner || saveBanner.status === 'saved-sync-failed') return;
+    const timer = window.setTimeout(() => setSaveBanner(null), 4000);
     return () => window.clearTimeout(timer);
   }, [saveBanner]);
 
@@ -460,18 +461,32 @@ export const OpenBookModal: React.FC<OpenBookModalProps> = ({
                   )}
                 </div>
 
-                {/* Save Confirmation Toast Banner */}
+                {/* Save Confirmation / Red Error Banner */}
                 {saveBanner && (
                   <div
-                    role="status"
-                    className={`mb-4 flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+                    role={saveBanner.status === 'saved-sync-failed' ? 'alert' : 'status'}
+                    className={`mb-4 flex items-start justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
                       saveBanner.status === 'saved-sync-failed'
-                        ? 'border-[#b07d44]/40 bg-[#d4a05c]/18 text-[#63411a]'
+                        ? 'border-red-600/60 bg-red-600/12 text-red-900'
                         : 'border-[#2d6a49]/35 bg-[#1e5137]/14 text-[#1b4d33]'
                     }`}
                   >
-                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{saveBanner.message}</span>
+                    <div className="flex items-start gap-2 min-w-0">
+                      {saveBanner.status === 'saved-sync-failed' ? (
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+                      ) : (
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span className="break-words leading-snug">{saveBanner.message}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSaveBanner(null)}
+                      aria-label="Dismiss message"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-black/10 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 )}
 
