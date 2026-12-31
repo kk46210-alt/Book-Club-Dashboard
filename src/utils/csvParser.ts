@@ -137,9 +137,11 @@ function parseTimestamp(raw: string): {
     year: 'numeric',
   });
 
-  const year = parsed.getFullYear();
-  const month = String(parsed.getMonth() + 1).padStart(2, '0');
-  const roundLabel = parsed.toLocaleDateString('en-US', {
+  // Book club nominations submitted in a given month are for the following month's read
+  const readMonthDate = new Date(parsed.getFullYear(), parsed.getMonth() + 1, 1);
+  const year = readMonthDate.getFullYear();
+  const month = String(readMonthDate.getMonth() + 1).padStart(2, '0');
+  const roundLabel = readMonthDate.toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric',
   });

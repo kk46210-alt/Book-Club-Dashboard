@@ -7,6 +7,7 @@ import {
   Check,
   EyeOff,
   Headphones,
+  Pencil,
   RefreshCw,
   Search,
   Shuffle,
@@ -53,6 +54,7 @@ const HIDDEN_IDS_STORAGE_KEY = 'book_submissions_hidden_ids_v1';
 const EDITS_STORAGE_KEY = 'book_submissions_edits_v1';
 const CUSTOM_MONTHS_STORAGE_KEY = 'book_submissions_custom_months_v1';
 const DELETED_MONTHS_STORAGE_KEY = 'book_submissions_deleted_months_v1';
+const MONTH_LABELS_STORAGE_KEY = 'book_submissions_month_labels_v1';
 
 function readStorageJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -111,6 +113,11 @@ export default function App() {
   const [deletedMonthKeys, setDeletedMonthKeys] = useState<string[]>(() =>
     readStorageJson<string[]>(DELETED_MONTHS_STORAGE_KEY, [])
   );
+  const [monthLabelOverrides, setMonthLabelOverrides] = useState<Record<string, string>>(() =>
+    readStorageJson<Record<string, string>>(MONTH_LABELS_STORAGE_KEY, {})
+  );
+  const [isRenamingMonth, setIsRenamingMonth] = useState<boolean>(false);
+  const [renameMonthDraft, setRenameMonthDraft] = useState<string>('');
 
   // Active round / filters
   const [activeRoundKey, setActiveRoundKey] = useState<string>('');
@@ -159,6 +166,10 @@ export default function App() {
   useEffect(() => {
     writeStorageJson(DELETED_MONTHS_STORAGE_KEY, deletedMonthKeys);
   }, [deletedMonthKeys]);
+
+  useEffect(() => {
+    writeStorageJson(MONTH_LABELS_STORAGE_KEY, monthLabelOverrides);
+  }, [monthLabelOverrides]);
 
   const loadBooks = useCallback(async (manualRefresh = false) => {
     const csvUrl = SHEET_CSV_URL.trim();
@@ -288,7 +299,7 @@ export default function App() {
       .sort(([, a], [, b]) => b.sortKey.localeCompare(a.sortKey))
       .map(([key, val]) => ({
         key,
-        label: val.label,
+        label: monthLabelOverrides[key]?.trim() || val.label,
         count: val.count,
         isCustom: val.isCustom,
       }));
@@ -306,7 +317,7 @@ export default function App() {
       ...sortedMonths,
       { key: 'all', label: 'All Months', count: totalVisibleCount, isAll: true },
     ];
-  }, [allActiveBooks, customMonths, deletedMonthSet, hiddenIdSet]);
+  }, [allActiveBooks, customMonths, deletedMonthSet, hiddenIdSet, monthLabelOverrides]);
 
   // Resolve active round cleanly (defaulting to the newest month at index 0)
   const activeRoundIndex = useMemo(() => {
@@ -725,7 +736,67 @@ export default function App() {
               <span aria-hidden="true" className="text-[#4a6556]">
                 ·
               </span>
-              <span className="text-[#d9c5a3]">{activeRound.label}</span>
+              {isRenamingMonth && canDeleteCurrentMonth ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const trimmed = renameMonthDraft.trim();
+                    if (trimmed) {
+                      setMonthLabelOverrides((prev) => ({
+                        ...prev,
+                        [activeRound.key]: trimmed,
+                      }));
+                    }
+                    setIsRenamingMonth(false);
+                  }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    value={renameMonthDraft}
+                    onChange={(e) => setRenameMonthDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setIsRenamingMonth(false);
+                    }}
+                    aria-label="Rename month"
+                    className="h-7 w-40 rounded-md border border-[#4e7460] bg-[#182921] px-2 text-xs font-semibold normal-case tracking-normal text-[#f5ede0] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Save month name"
+                    className="flex h-7 w-7 items-center justify-center rounded-md bg-[#2c523f] text-[#f5ede0] hover:bg-[#36644d] cursor-pointer"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsRenamingMonth(false)}
+                    aria-label="Cancel rename"
+                    className="flex h-7 w-7 items-center justify-center rounded-md border border-[#2f493c] bg-[#182921] text-[#b4c6ba] hover:text-[#f5ede0] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-[#d9c5a3]">
+                  <span>{activeRound.label}</span>
+                  {canDeleteCurrentMonth && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRenameMonthDraft(activeRound.label);
+                        setIsRenamingMonth(true);
+                      }}
+                      aria-label={`Rename ${activeRound.label}`}
+                      title="Rename month label"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#8fa698] transition-colors hover:bg-[#1e3328] hover:text-[#f2e6d4] cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-3 sm:gap-4">
