@@ -15,6 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { BookOpeningSplash } from './components/BookOpeningSplash';
 import { Bookshelf } from './components/Bookshelf';
 import { HiddenBooksModal } from './components/HiddenBooksModal';
 import { LibraryCards } from './components/LibraryCards';
@@ -100,6 +101,12 @@ export default function App() {
   const [fetchNotice, setFetchNotice] = useState<string | null>(null);
   const [syncToast, setSyncToast] = useState<SaveEditResult | null>(null);
 
+  // Startup book-pick-and-open splash screen synced with initial fresh Sheet load
+  const [showSplash, setShowSplash] = useState<boolean>(true);
+  const [splashMinDone, setSplashMinDone] = useState<boolean>(false);
+  const [initialFetchDone, setInitialFetchDone] = useState<boolean>(false);
+  const [isSplashExiting, setIsSplashExiting] = useState<boolean>(false);
+
   // Persisted user state (hidden books, edited book overrides, month management)
   const [hiddenBookIds, setHiddenBookIds] = useState<string[]>(() =>
     readStorageJson<string[]>(HIDDEN_IDS_STORAGE_KEY, [])
@@ -182,6 +189,7 @@ export default function App() {
       setRawBooks(SAMPLE_BOOKS);
       setIsLoading(false);
       setFetchNotice(null);
+      setInitialFetchDone(true);
       return;
     }
 
@@ -193,9 +201,7 @@ export default function App() {
     setFetchNotice(null);
 
     try {
-      const requestUrl = manualRefresh
-        ? `${csvUrl}${csvUrl.includes('?') ? '&' : '?'}_t=${Date.now()}`
-        : csvUrl;
+      const requestUrl = `${csvUrl}${csvUrl.includes('?') ? '&' : '?'}_t=${Date.now()}`;
 
       const response = await fetch(requestUrl, { cache: 'no-store' });
       if (!response.ok) {
@@ -238,18 +244,68 @@ export default function App() {
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
+      setInitialFetchDone(true);
     }
   }, []);
 
   useEffect(() => {
     void loadBooks(false);
+    const minSplashTimer = window.setTimeout(() => {
+      setSplashMinDone(true);
+    }, 1750);
+
     return () => {
+      window.clearTimeout(minSplashTimer);
       if (pullTimerRef.current) {
         window.clearTimeout(pullTimerRef.current);
       }
       clearShuffleTimers();
     };
   }, [loadBooks, clearShuffleTimers]);
+
+  // Replay book-opening refresh splash when reopening a suspended mobile PWA after being away
+  useEffect(() => {
+    let hiddenAt: number | null = null;
+    let resumeTimer: number | null = null;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+
+      if (hiddenAt !== null && Date.now() - hiddenAt >= 10_000) {
+        hiddenAt = null;
+        setIsSplashExiting(false);
+        setShowSplash(true);
+        setSplashMinDone(false);
+        setInitialFetchDone(false);
+        void loadBooks(false);
+        if (resumeTimer) window.clearTimeout(resumeTimer);
+        resumeTimer = window.setTimeout(() => {
+          setSplashMinDone(true);
+        }, 1750);
+      } else {
+        hiddenAt = null;
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (resumeTimer) window.clearTimeout(resumeTimer);
+    };
+  }, [loadBooks]);
+
+  // Dismiss startup splash smoothly once BOTH the book-open animation and fresh Sheet fetch complete
+  useEffect(() => {
+    if (!showSplash || !splashMinDone || !initialFetchDone) return;
+    setIsSplashExiting(true);
+    const unmountTimer = window.setTimeout(() => {
+      setShowSplash(false);
+    }, 420);
+    return () => window.clearTimeout(unmountTimer);
+  }, [showSplash, splashMinDone, initialFetchDone]);
 
   // Apply persisted edit overrides and remove any books belonging to permanently deleted months
   const deletedMonthSet = useMemo(() => new Set(deletedMonthKeys), [deletedMonthKeys]);
@@ -725,8 +781,8 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-dvh bg-[#121f19] text-[#f4ece0] pb-14">
-      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-9 lg:px-8">
+    <div className="min-h-dvh bg-[#121f19] text-[#f4ece0] safe-app-bottom">
+      <div className="mx-auto max-w-6xl safe-app-container">
         {/* TOP HEADER */}
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           {/* Top-Left: Counter + Active Month + Serif Title + Previous/Next Round Arrows */}
@@ -1089,7 +1145,7 @@ export default function App() {
       {syncToast && (
         <div
           role={syncToast.status === 'saved-sync-failed' ? 'alert' : 'status'}
-          className={`fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-[60] flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md ${
+          className={`fixed safe-toast-bottom right-4 left-4 sm:left-auto sm:max-w-md z-[60] flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md ${
             syncToast.status === 'saved-sync-failed'
               ? 'border-red-500/75 bg-red-950/95 text-red-100'
               : 'border-[#3d6b52] bg-[#162e22]/95 text-[#eaf5ee]'
@@ -1112,6 +1168,14 @@ export default function App() {
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
+      )}
+
+      {/* STARTUP BOOK-PICK & OPEN LOADING SPLASH */}
+      {showSplash && (
+        <BookOpeningSplash
+          isDataReady={initialFetchDone}
+          isExiting={isSplashExiting}
+        />
       )}
 
       {/* PWA OFFLINE INDICATOR */}

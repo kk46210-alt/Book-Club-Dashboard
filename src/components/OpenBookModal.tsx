@@ -209,7 +209,7 @@ export const OpenBookModal: React.FC<OpenBookModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#09110d]/82 p-3 sm:p-6 backdrop-blur-sm animate-backdrop-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#09110d]/82 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6 backdrop-blur-sm animate-backdrop-in"
       onClick={() => {
         if (!isSaving) onClose();
       }}
